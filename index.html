@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>極光雙模科技時鐘</title>
+    <style>
+        /* 網頁基礎設定與極光動態背景 */
+        body {
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(45deg, #0f2027, #203a43, #2c5364, #a80077, #667db6);
+            background-size: 400% 400%;
+            animation: gradientMove 15s ease infinite;
+            font-family: 'Consolas', 'Courier New', Courier, monospace, "微軟正黑體";
+            overflow: hidden;
+        }
+
+        @keyframes gradientMove {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* 主卡片：使用 Flex 佈局讓兩個時鐘並排 */
+        .clock-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4rem; /* 兩個時鐘的間距 */
+            background: rgba(255, 255, 255, 0.05);
+            padding: 4rem;
+            border-radius: 30px;
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            box-shadow: 0 25px 45px rgba(0, 0, 0, 0.5);
+            flex-wrap: wrap; /* 手機板會自動換行不破版 */
+        }
+
+        /* ================= 1. 指針時鐘樣式 ================= */
+        .analog-clock {
+            position: relative;
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.03);
+            border: 4px solid rgba(0, 242, 254, 0.6);
+            box-shadow: 0 0 15px rgba(0, 242, 254, 0.3), inset 0 0 15px rgba(0, 242, 254, 0.2);
+        }
+
+        /* 刻度中心點 */
+        .analog-clock::after {
+            content: '';
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background: #ff0844;
+            border-radius: 50%;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 10;
+            box-shadow: 0 0 8px #ff0844;
+        }
+
+        /* 指針通用設定 */
+        .hand {
+            position: absolute;
+            bottom: 50%;
+            left: 50%;
+            transform-origin: bottom; /* 以底部為中心旋轉 */
+            border-radius: 4px;
+        }
+
+        /* 時針 */
+        .hour-hand {
+            width: 6px;
+            height: 55px;
+            background: #ffffff;
+            margin-left: -3px;
+        }
+
+        /* 分針 */
+        .min-hand {
+            width: 4px;
+            height: 75px;
+            background: rgba(255, 255, 255, 0.8);
+            margin-left: -2px;
+        }
+
+        /* 秒針（亮眼粉紅） */
+        .sec-hand {
+            width: 2px;
+            height: 85px;
+            background: #ff0844;
+            margin-left: -1px;
+            box-shadow: 0 0 5px #ff0844;
+            /* 讓秒針走起來有機械錶的滑順感 */
+            transition: transform 0.05s linear; 
+        }
+
+        /* ================= 2. 電子時鐘樣式 ================= */
+        .digital-clock {
+            text-align: left;
+        }
+
+        .date-text {
+            font-size: 1.2rem;
+            color: rgba(255, 255, 255, 0.6);
+            letter-spacing: 3px;
+            margin-bottom: 0.3rem;
+        }
+
+        .time-text {
+            font-size: 4.5rem;
+            font-weight: 900;
+            color: #00f2fe;
+            letter-spacing: 2px;
+            text-shadow: 0 0 10px #00f2fe, 0 0 30px rgba(0, 242, 254, 0.4);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="clock-container">
+        <div class="analog-clock">
+            <div class="hand hour-hand" id="hour"></div>
+            <div class="hand min-hand" id="minute"></div>
+            <div class="hand sec-hand" id="second"></div>
+        </div>
+
+        <div class="digital-clock">
+            <div class="date-text" id="date-display">LOADING...</div>
+            <div class="time-text" id="time-display">00:00:00</div>
+        </div>
+    </div>
+
+    <script>
+        const hourHand = document.getElementById('hour');
+        const minHand = document.getElementById('minute');
+        const secHand = document.getElementById('second');
+
+        function updateAllClocks() {
+            const now = new Date();
+
+            const hours = now.getHours();
+            const minutes = now.getMinutes();
+            const seconds = now.getSeconds();
+            const milliseconds = now.getMilliseconds();
+
+            // ================= 1. 計算指針旋轉角度 ($1圈 = 360度$) =================
+            // 加上後續單位的微調，可以讓時針與分針根據時間前進而「漸進緩動」，而不是整點才跳一下
+            const secDegrees = ((seconds + milliseconds / 1000) / 60) * 360;
+            const minDegrees = ((minutes + seconds / 60) / 60) * 360;
+            const hourDegrees = ((hours % 12 + minutes / 60) / 12) * 360;
+
+            secHand.style.transform = `rotate(${secDegrees}deg)`;
+            minHand.style.transform = `rotate(${minDegrees}deg)`;
+            hourHand.style.transform = `rotate(${hourDegrees}deg)`;
+
+            // ================= 2. 更新電子時鐘文字 =================
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const date = String(now.getDate()).padStart(2, '0');
+            const days = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+            
+            document.getElementById('date-display').innerText = `${year} . ${month} . ${date} [${days[now.getDay()]}]`;
+
+            const hStr = String(hours).padStart(2, '0');
+            const mStr = String(minutes).padStart(2, '0');
+            const sStr = String(seconds).padStart(2, '0');
+            document.getElementById('time-display').innerText = `${hStr}:${mStr}:${sStr}`;
+        }
+
+        // 每 40 毫秒更新一次，確保指針與電子鐘毫秒級同步、完全不卡頓
+        setInterval(updateAllClocks, 40);
+        updateAllClocks();
+    </script>
+</body>
+</html>
